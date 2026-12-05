@@ -1,0 +1,208 @@
+{
+  "campusName": "DBIT Campus (Sample Map)",
+  "nodes": [
+    {
+      "id": "N_GATE",
+      "qr": "QR-GATE-01",
+      "name": "Main Entrance",
+      "floor": 0,
+      "type": "entrance",
+      "x": 90,
+      "y": 340
+    },
+    {
+      "id": "N_LOBBY",
+      "qr": "QR-LOBBY-01",
+      "name": "Central Lobby",
+      "floor": 0,
+      "type": "corridor",
+      "x": 240,
+      "y": 340
+    },
+    {
+      "id": "N_OFFICE",
+      "qr": "QR-ADM-01",
+      "name": "Admin Office",
+      "floor": 0,
+      "type": "room",
+      "x": 240,
+      "y": 210
+    },
+    {
+      "id": "N_LIB",
+      "qr": "QR-LIB-02",
+      "name": "Central Library",
+      "floor": 0,
+      "type": "room",
+      "x": 430,
+      "y": 340
+    },
+    {
+      "id": "N_HALL_G",
+      "qr": "QR-HALL-01",
+      "name": "Ground Corridor East",
+      "floor": 0,
+      "type": "corridor",
+      "x": 430,
+      "y": 210
+    },
+    {
+      "id": "N_CAFE",
+      "qr": "QR-CAFE-01",
+      "name": "Campus Canteen",
+      "floor": 0,
+      "type": "room",
+      "x": 600,
+      "y": 210
+    },
+    {
+      "id": "N_STAIRS_G",
+      "qr": "QR-STAIR-G",
+      "name": "Main Stairs (Ground)",
+      "floor": 0,
+      "type": "stairs",
+      "x": 600,
+      "y": 340
+    },
+    {
+      "id": "N_STAIRS_1",
+      "qr": "QR-STAIR-1",
+      "name": "Main Stairs (Floor 1)",
+      "floor": 1,
+      "type": "stairs",
+      "x": 600,
+      "y": 340
+    },
+    {
+      "id": "N_CORR_1E",
+      "qr": "QR-CORR-1E",
+      "name": "Floor 1 East Corridor",
+      "floor": 1,
+      "type": "corridor",
+      "x": 430,
+      "y": 340
+    },
+    {
+      "id": "N_CSE_101",
+      "qr": "QR-LAB-101",
+      "name": "CSE Lab 101",
+      "floor": 1,
+      "type": "room",
+      "x": 430,
+      "y": 180
+    },
+    {
+      "id": "N_CORR_1W",
+      "qr": "QR-CORR-1W",
+      "name": "Floor 1 West Corridor",
+      "floor": 1,
+      "type": "corridor",
+      "x": 220,
+      "y": 340
+    },
+    {
+      "id": "N_SEM_201",
+      "qr": "QR-SEM-201",
+      "name": "Seminar Hall 201",
+      "floor": 1,
+      "type": "room",
+      "x": 220,
+      "y": 180
+    },
+    {
+      "id": "N_HOD",
+      "qr": "QR-HOD-102",
+      "name": "CSE HOD Cabin",
+      "floor": 1,
+      "type": "room",
+      "x": 90,
+      "y": 340
+    }
+  ],
+  "edges": [
+    {
+      "from": "N_GATE",
+      "to": "N_LOBBY",
+      "distance": 15,
+      "instruction": "Walk straight into Central Lobby"
+    },
+    {
+      "from": "N_LOBBY",
+      "to": "N_OFFICE",
+      "distance": 12,
+      "instruction": "Turn left to Admin Office"
+    },
+    {
+      "from": "N_LOBBY",
+      "to": "N_LIB",
+      "distance": 18,
+      "instruction": "Walk east toward Central Library"
+    },
+    {
+      "from": "N_OFFICE",
+      "to": "N_HALL_G",
+      "distance": 18,
+      "instruction": "Walk along Ground Corridor East"
+    },
+    {
+      "from": "N_LIB",
+      "to": "N_HALL_G",
+      "distance": 12,
+      "instruction": "Head north to Ground Corridor East"
+    },
+    {
+      "from": "N_HALL_G",
+      "to": "N_CAFE",
+      "distance": 16,
+      "instruction": "Continue east to Campus Canteen"
+    },
+    {
+      "from": "N_LIB",
+      "to": "N_STAIRS_G",
+      "distance": 16,
+      "instruction": "Walk east to Main Stairs"
+    },
+    {
+      "from": "N_CAFE",
+      "to": "N_STAIRS_G",
+      "distance": 12,
+      "instruction": "Walk south to Main Stairs"
+    },
+    {
+      "from": "N_STAIRS_G",
+      "to": "N_STAIRS_1",
+      "distance": 10,
+      "instruction": "Take Main Stairs up to First Floor"
+    },
+    {
+      "from": "N_STAIRS_1",
+      "to": "N_CORR_1E",
+      "distance": 16,
+      "instruction": "Walk west into Floor 1 East Corridor"
+    },
+    {
+      "from": "N_CORR_1E",
+      "to": "N_CSE_101",
+      "distance": 15,
+      "instruction": "Turn right to CSE Lab 101"
+    },
+    {
+      "from": "N_CORR_1E",
+      "to": "N_CORR_1W",
+      "distance": 20,
+      "instruction": "Continue straight to Floor 1 West Corridor"
+    },
+    {
+      "from": "N_CORR_1W",
+      "to": "N_SEM_201",
+      "distance": 15,
+      "instruction": "Turn right to Seminar Hall 201"
+    },
+    {
+      "from": "N_CORR_1W",
+      "to": "N_HOD",
+      "distance": 13,
+      "instruction": "Walk west to CSE HOD Cabin"
+    }
+  ]
+}
