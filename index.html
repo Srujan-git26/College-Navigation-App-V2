@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DBIT Indoor Navigator — Offline QR Campus Map</title>
+  <meta name="theme-color" content="#1a73e8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --primary-soft: #e8f0fe;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid #bbf7d0;
+    }
+
+    .pill.syncing {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border-color: #bfdbfe;
+    }
+
+    .pill.offline {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border-color: #fde68a;
+    }
+
+    .pill.error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    .btn-success:hover {
+      background: #15803d;
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border-color: #bfdbfe;
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .step-label {
+      display: flex;
+      align-items: center;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row > .input, .row > .select {
+      flex: 1;
+    }
+
+    .location-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .location-box strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .location-box span {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .qr-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+      color: var(--primary-dark);
+    }
+
+    /* Route Summary */
+    .route-banner {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .route-metrics {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .route-dist {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .route-time {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+
+    .steps-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .turn-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .turn-left {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .turn-right {
+      background: #e0e7ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+
+    .turn-straight {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .turn-stairs {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    /* Map Panel */
+    .map-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .map-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .floor-tabs {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .floor-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .floor-tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .map-viewport {
+      position: relative;
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .map-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 360px;
+      max-height: 520px;
+      user-select: none;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* History & Favorites */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .camera-box {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      place-items: center;
+      color: #cbd5e1;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .camera-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .camera-box.active video {
+      display: block;
+    }
+
+    .camera-box.active .camera-placeholder {
+      display: none;
+    }
+
+    .scan-frame {
+      position: absolute;
+      width: 58%;
+      height: 58%;
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.35);
+      pointer-events: none;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 80;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .pulse-ring {
+      animation: pulse 1.8s infinite ease-out;
+      transform-origin: center;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.75; r: 10; }
+      100% { opacity: 0; r: 24; }
+    }
+
+    .route-line {
+      stroke-dasharray: 10 6;
+      animation: dash 1s linear infinite;
+    }
+
+    @keyframes dash {
+      to { stroke-dashoffset: -16; }
+    }
+
+    .muted-note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .dev-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .dev-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .dev-tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .qr-preview-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .qr-canvas-wrap {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: inline-block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>DBIT Indoor Navigator</h1>
+          <p>Offline QR Campus Navigation &bull; Turn-by-Turn Shortest Path</p>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span id="syncPill" class="pill syncing" title="Live-syncs with Firebase when online; works offline inside buildings">
+          <span class="pill-dot"></span>
+          Connecting...
+        </span>
+        <button id="syncNowBtn" class="btn btn-sm btn-soft" type="button" title="Force fetch latest map from Firebase">Sync Now</button>
+        <button id="openDevBtn" class="btn btn-sm" type="button">Developer Mode</button>
+      </div>
+    </header>
+
+    <!-- PWA Install Banner (pops up when opened from Entrance QR) -->
+    <div id="installBanner" class="card hidden" style="background:var(--primary-soft);border-color:#93c5fd;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div>
+        <strong style="display:block;font-size:0.92rem;color:var(--primary-dark);">Install DBIT Indoor Navigator</strong>
+        <span class="muted-note" style="color:#1e3a8a;">Save this app to your phone so it works 100% offline inside campus buildings.</span>
+      </div>
+      <div class="row">
+        <button id="installAppBtn" class="btn btn-primary btn-sm" type="button">Install App</button>
+        <button id="dismissInstallBtn" class="btn btn-sm" type="button">Later</button>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <main class="main-grid">
+      <!-- Left Controls Column -->
+      <section class="stack">
+        <!-- Step 1: Current Location via QR -->
+        <div class="card">
+          <h2 class="card-title">
+            <span class="step-label"><span class="step-badge">1</span>Scan Nearby QR</span>
+            <button id="openScannerBtn" class="btn btn-primary btn-sm" type="button">Scan QR</button>
+          </h2>
+          <div class="location-box">
+            <div>
+              <strong id="currentLocName">Not scanned yet</strong>
+              <span id="currentLocMeta">Scan a campus QR code to set your starting point</span>
+            </div>
+            <span id="currentLocFloor" class="chip hidden"></span>
+          </div>
+          <div style="margin-top: 10px;">
+            <span class="field-label">Quick QR Simulation (for testing without camera):</span>
+            <div id="quickQrChips" class="qr-chips"></div>
+          </div>
+        </div>
+
+        <!-- Step 2: Choose Destination -->
+        <div class="card">
+          <h2 class="card-title">
+            <span class="step-label"><span class="step-badge">2</span>Choose Destination</span>
+          </h2>
+          <div class="stack">
+            <div>
+              <label class="field-label" for="destSearch">Search Room or Facility</label>
+              <input id="destSearch" class="input" type="text" placeholder="Type room name (e.g., Library, CSE Lab 101)..." />
+            </div>
+            <div>
+              <label class="field-label" for="destSelect">Select Destination</label>
+              <select id="destSelect" class="select"></select>
+            </div>
+            <div class="row">
+              <button id="calcRouteBtn" class="btn btn-primary" type="button" style="flex:1;">Find Shortest Route</button>
+              <button id="clearRouteBtn" class="btn" type="button">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Route & Completion -->
+        <div id="routeCard" class="card hidden">
+          <h2 class="card-title">
+            <span class="step-label"><span class="step-badge">3</span>Turn-by-Turn Navigation</span>
+            <span id="routeStatusBadge" class="chip">Active</span>
+          </h2>
+          <div class="stack">
+            <div class="route-banner">
+              <div class="route-metrics">
+                <span class="route-dist" id="routeDistance">~0 m</span>
+                <span class="route-time" id="routeTime">~0 min walk</span>
+              </div>
+              <p class="muted-note" id="routeSummaryText" style="color:#1e3a8a;"></p>
+            </div>
+
+            <ol id="stepsList" class="steps-list"></ol>
+
+            <button id="verifyArrivalBtn" class="btn btn-success" type="button">
+              Scan Room QR to Complete Route
+            </button>
+          </div>
+        </div>
+
+        <!-- On-Device User History -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>Recent Trips (Saved on Device)</span>
+            <button id="clearHistoryBtn" class="btn btn-sm" type="button">Clear</button>
+          </h2>
+          <div id="historyList" class="history-list">
+            <p class="muted-note">No completed trips yet. Your navigation history stays stored locally on your phone.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Map Column -->
+      <section class="card map-card">
+        <div class="map-toolbar">
+          <div>
+            <h2 class="card-title" style="margin:0;">Campus Map (Nodes &amp; Edges)</h2>
+            <p class="muted-note">Tap any room node to inspect its QR ID or set as destination.</p>
+          </div>
+          <div class="floor-tabs" role="tablist" aria-label="Floor Selector">
+            <button class="floor-tab active" data-floor="0" type="button">Ground Floor</button>
+            <button class="floor-tab" data-floor="1" type="button">First Floor</button>
+          </div>
+        </div>
+
+        <div class="map-viewport">
+          <svg id="campusSvg" class="map-svg" viewBox="0 0 720 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DBIT Indoor Campus Map"></svg>
+        </div>
+
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#1a73e8;"></span>Your Location</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#16a34a;"></span>Destination</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Stairs / Connector</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#64748b;"></span>Corridor / Room Node</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- QR Scanner Modal -->
+  <div id="scannerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="scannerTitle">Scan Campus QR Code</h2>
+        <button id="closeScannerBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div id="cameraBox" class="camera-box">
+        <video id="cameraVideo" playsinline muted></video>
+        <div class="scan-frame" aria-hidden="true"></div>
+        <div class="camera-placeholder">
+          <p style="margin:0 0 8px;font-weight:600;">Camera QR Scanner</p>
+          <p id="cameraStatusText" style="margin:0;font-size:0.8rem;color:#94a3b8;">
+            Tap "Start Camera" on your phone, or enter/select a QR code below.
+          </p>
+        </div>
+      </div>
+      <div class="row">
+        <button id="startCameraBtn" class="btn btn-soft" type="button" style="flex:1;">Start Camera</button>
+      </div>
+      <div>
+        <label class="field-label" for="manualQrInput">Or Enter QR Code ID Manually</label>
+        <div class="row">
+          <input id="manualQrInput" class="input" type="text" placeholder="e.g. QR-GATE-01" />
+          <button id="submitManualQrBtn" class="btn btn-primary" type="button">Submit</button>
+        </div>
+      </div>
+      <div>
+        <span class="field-label">Available Database QR Codes:</span>
+        <div id="modalQrList" class="qr-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Developer Mode Modal -->
+  <div id="devModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="devTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="devTitle">Developer Map Editor (Nodes &amp; Edges)</h2>
+        <button id="closeDevBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+
+      <div id="devLockScreen" class="stack">
+        <p class="muted-note">Only developers can modify the campus map database. Regular users can only scan QRs and navigate.</p>
+        <div>
+          <label class="field-label" for="devPinInput">Enter Developer PIN</label>
+          <div class="row">
+            <input id="devPinInput" class="input" type="password" placeholder="Enter PIN" />
+            <button id="unlockDevBtn" class="btn btn-primary" type="button">Unlock</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="devEditorScreen" class="stack hidden">
+        <div class="dev-tabs" role="tablist">
+          <button id="devTabQrBtn" class="dev-tab active" type="button">Add Room &amp; QR Generator</button>
+          <button id="devTabJsonBtn" class="dev-tab" type="button">Nodes &amp; Edges JSON</button>
+        </div>
+
+        <div id="devPanelQr" class="stack">
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="devRoomName">Room / Place Name</label>
+              <input id="devRoomName" class="input" type="text" placeholder="e.g. ECE Lab 204" />
+            </div>
+            <div>
+              <label class="field-label" for="devNodeId">Node ID</label>
+              <input id="devNodeId" class="input" type="text" placeholder="e.g. N_ECE_204" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="devQrCode">QR Code Text (auto or custom)</label>
+              <input id="devQrCode" class="input" type="text" placeholder="e.g. QR-ECE-204" />
+            </div>
+            <div>
+              <label class="field-label" for="devFloor">Floor</label>
+              <select id="devFloor" class="select">
+                <option value="0">Ground Floor (0)</option>
+                <option value="1">First Floor (1)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="devConnectTo">Connect From Main Room / Node</label>
+              <select id="devConnectTo" class="select"></select>
+            </div>
+            <div>
+              <label class="field-label" for="devTurnDir">Turn Side from Main Room</label>
+              <select id="devTurnDir" class="select">
+                <option value="auto">Auto (from X/Y map position)</option>
+                <option value="left">Left Side (Turn Left)</option>
+                <option value="right">Right Side (Turn Right)</option>
+                <option value="straight">Straight Ahead</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="devEdgeDist">Distance (meters)</label>
+              <input id="devEdgeDist" class="input" type="number" min="1" value="15" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button id="addRoomQrBtn" class="btn btn-primary" type="button" style="width:100%;">Add Room &amp; Generate QR</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="devExistingQrSelect">Or Generate QR for Existing Node</label>
+            <div class="row">
+              <select id="devExistingQrSelect" class="select"></select>
+              <button id="genExistingQrBtn" class="btn btn-soft" type="button">Show QR</button>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:10px;">
+            <label class="field-label" for="devDeleteInput">Delete Room or Node (removes node &amp; all connected edges)</label>
+            <div class="row">
+              <input id="devDeleteInput" class="input" type="text" placeholder="Type Room Name or Node ID (e.g. Central Library or N_LIB)" />
+              <button id="deleteNodeBtn" class="btn btn-sm btn-danger-soft" type="button">Delete</button>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <button id="deleteAllNodesBtn" class="btn btn-sm btn-danger-soft" type="button" style="width:100%;">Clear All Nodes &amp; Edges (Start Blank Map)</button>
+            </div>
+          </div>
+
+          <div id="qrPreviewCard" class="qr-preview-card hidden">
+            <div class="qr-canvas-wrap">
+              <canvas id="qrCanvas" width="200" height="200"></canvas>
+            </div>
+            <div>
+              <strong id="qrPreviewTitle" style="display:block;font-size:0.9rem;"></strong>
+              <span id="qrPreviewSub" class="muted-note"></span>
+            </div>
+            <button id="downloadQrBtn" class="btn btn-success btn-sm" type="button">Download QR (PNG)</button>
+          </div>
+        </div>
+
+        <div id="devPanelJson" class="stack hidden">
+          <p class="muted-note">Paste or edit your campus <strong>nodes</strong> and <strong>edges</strong> JSON below. Supports <code>"turn": "left"|"right"</code> or <code>"turnsByFrom": {"PREV_NODE_ID": "left"|"right"}</code> on edges.</p>
+          <textarea id="devJsonArea" class="textarea" rows="11" style="font-family:monospace;font-size:0.78rem;"></textarea>
+          <div class="row">
+            <button id="applyDevJsonBtn" class="btn btn-primary" type="button" style="flex:1;">Apply Map Data</button>
+            <button id="downloadJsonBtn" class="btn btn-soft" type="button">Export JSON</button>
+            <button id="resetDevJsonBtn" class="btn" type="button">Load Sample Map</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. SAMPLE CAMPUS DATABASE (Only loaded manually via "Load Sample Map"
+      //    or if both Firebase AND local storage are completely uninitialized)
+      // =========================================================
+      var DEFAULT_CAMPUS_GRAPH = {
+        campusName: "DBIT Campus (Sample Map)",
+        updatedAt: 0,
+        nodes: [
+          { id: "N_GATE", qr: "QR-GATE-01", name: "Main Entrance", floor: 0, type: "entrance", x: 90, y: 340 },
+          { id: "N_LOBBY", qr: "QR-LOBBY-01", name: "Central Lobby", floor: 0, type: "corridor", x: 240, y: 340 },
+          { id: "N_OFFICE", qr: "QR-ADM-01", name: "Admin Office", floor: 0, type: "room", x: 240, y: 210 },
+          { id: "N_LIB", qr: "QR-LIB-02", name: "Central Library", floor: 0, type: "room", x: 430, y: 340 },
+          { id: "N_HALL_G", qr: "QR-HALL-01", name: "Ground Corridor East", floor: 0, type: "corridor", x: 430, y: 210 },
+          { id: "N_CAFE", qr: "QR-CAFE-01", name: "Campus Canteen", floor: 0, type: "room", x: 600, y: 210 },
+          { id: "N_STAIRS_G", qr: "QR-STAIR-G", name: "Main Stairs (Ground)", floor: 0, type: "stairs", x: 600, y: 340 },
+
+          { id: "N_STAIRS_1", qr: "QR-STAIR-1", name: "Main Stairs (Floor 1)", floor: 1, type: "stairs", x: 600, y: 340 },
+          { id: "N_CORR_1E", qr: "QR-CORR-1E", name: "Floor 1 East Corridor", floor: 1, type: "corridor", x: 430, y: 340 },
+          { id: "N_CSE_101", qr: "QR-LAB-101", name: "CSE Lab 101", floor: 1, type: "room", x: 430, y: 180 },
+          { id: "N_CORR_1W", qr: "QR-CORR-1W", name: "Floor 1 West Corridor", floor: 1, type: "corridor", x: 220, y: 340 },
+          { id: "N_SEM_201", qr: "QR-SEM-201", name: "Seminar Hall 201", floor: 1, type: "room", x: 220, y: 180 },
+          { id: "N_HOD", qr: "QR-HOD-102", name: "CSE HOD Cabin", floor: 1, type: "room", x: 90, y: 340 }
+        ],
+        edges: [
+          { from: "N_GATE", to: "N_LOBBY", distance: 15, instruction: "Walk straight into Central Lobby" },
+          { from: "N_LOBBY", to: "N_OFFICE", distance: 12, turnsByFrom: { "N_GATE": "left", "N_LIB": "right" }, instruction: "Enter Admin Office" },
+          { from: "N_LOBBY", to: "N_LIB", distance: 18, turnsByFrom: { "N_GATE": "straight", "N_OFFICE": "left" }, instruction: "Head toward Central Library" },
+          { from: "N_OFFICE", to: "N_HALL_G", distance: 18, instruction: "Walk along Ground Corridor East" },
+          { from: "N_LIB", to: "N_HALL_G", distance: 12, turnsByFrom: { "N_LOBBY": "left", "N_STAIRS_G": "right" }, instruction: "Head to Ground Corridor East" },
+          { from: "N_HALL_G", to: "N_CAFE", distance: 16, turnsByFrom: { "N_LIB": "right", "N_OFFICE": "straight" }, instruction: "Continue to Campus Canteen" },
+          { from: "N_LIB", to: "N_STAIRS_G", distance: 16, turnsByFrom: { "N_HALL_G": "left", "N_LOBBY": "straight" }, instruction: "Walk to Main Stairs" },
+          { from: "N_CAFE", to: "N_STAIRS_G", distance: 12, turnsByFrom: { "N_HALL_G": "right" }, instruction: "Walk to Main Stairs" },
+          { from: "N_STAIRS_G", to: "N_STAIRS_1", distance: 10, instruction: "Take Main Stairs up to First Floor" },
+          { from: "N_STAIRS_1", to: "N_CORR_1E", distance: 16, instruction: "Walk into Floor 1 East Corridor" },
+          { from: "N_CORR_1E", to: "N_CSE_101", distance: 15, turnsByFrom: { "N_STAIRS_1": "right", "N_CORR_1W": "left" }, instruction: "Enter CSE Lab 101" },
+          { from: "N_CORR_1E", to: "N_CORR_1W", distance: 20, turnsByFrom: { "N_STAIRS_1": "straight", "N_CSE_101": "right" }, instruction: "Continue to Floor 1 West Corridor" },
+          { from: "N_CORR_1W", to: "N_SEM_201", distance: 15, turnsByFrom: { "N_CORR_1E": "right", "N_HOD": "left" }, instruction: "Enter Seminar Hall 201" },
+          { from: "N_CORR_1W", to: "N_HOD", distance: 13, turnsByFrom: { "N_CORR_1E": "straight", "N_SEM_201": "right" }, instruction: "Head to CSE HOD Cabin" }
+        ]
+      };
+
+      var STORAGE_HISTORY_KEY = "dbit_nav_user_history_v1";
+      var STORAGE_GRAPH_KEY = "dbit_nav_dev_graph_v2";
+      var STORAGE_REMOTE_MAP_KEY = "dbit_nav_last_remote_map_v2";
+      var FIREBASE_DB_URL = "https://navigator-online-pj-default-rtdb.asia-southeast1.firebasedatabase.app";
+      var DEV_PIN_HASH = "74e9a8a1554c7852f5554160d36d54516d054512c2126f355875b40cf6f6c2b4";
+
+      // =========================================================
+      // 2. SAFE STORAGE & GRAPH NORMALIZATION HELPERS
+      //    CRITICAL FIX: Firebase strips empty arrays `nodes: []` and `edges: []`
+      //    when saving to Realtime DB. A valid map object with 0 nodes MUST be
+      //    recognized as `{ nodes: [], edges: [] }`, NOT rejected as invalid!
+      // =========================================================
+      function safeReadStorage(key, fallback) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          // Ignore storage quota or restricted mode errors gracefully
+        }
+      }
+
+      function cloneObj(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function normalizeGraph(payload) {
+        if (!payload || typeof payload !== "object") return null;
+        var candidate = (payload.map && typeof payload.map === "object") ? payload.map : payload;
+
+        // Check if this is genuinely a map document (has nodes/edges OR has campusName / updatedAt / isEmpty)
+        var hasMapKeys =
+          ("nodes" in candidate) ||
+          ("edges" in candidate) ||
+          ("campusName" in candidate) ||
+          ("updatedAt" in candidate) ||
+          ("isEmpty" in candidate);
+
+        if (!hasMapKeys) return null;
+
+        var nodesRaw = candidate.nodes;
+        var edgesRaw = candidate.edges;
+
+        var nodes = [];
+        if (Array.isArray(nodesRaw)) {
+          nodes = nodesRaw.filter(Boolean);
+        } else if (nodesRaw && typeof nodesRaw === "object") {
+          nodes = Object.keys(nodesRaw).map(function (k) { return nodesRaw[k]; }).filter(Boolean);
+        }
+
+        var edges = [];
+        if (Array.isArray(edgesRaw)) {
+          edges = edgesRaw.filter(Boolean);
+        } else if (edgesRaw && typeof edgesRaw === "object") {
+          edges = Object.keys(edgesRaw).map(function (k) { return edgesRaw[k]; }).filter(Boolean);
+        }
+
+        return {
+          campusName: candidate.campusName || "DBIT Campus",
+          updatedAt: Number(candidate.updatedAt || payload.updatedAt || 0) || 0,
+          isEmpty: nodes.length === 0,
+          nodes: nodes,
+          edges: edges
+        };
+      }
+
+      function canonicalGraphString(graphObj) {
+        if (!graphObj) return "";
+        return JSON.stringify({
+          campusName: graphObj.campusName || "DBIT Campus",
+          nodes: graphObj.nodes || [],
+          edges: graphObj.edges || []
+        });
+      }
+
+      // =========================================================
+      // 3. APPLICATION STATE
+      // =========================================================
+      var cachedRemote = normalizeGraph(safeReadStorage(STORAGE_REMOTE_MAP_KEY, null));
+      var savedGraph = normalizeGraph(safeReadStorage(STORAGE_GRAPH_KEY, null));
+      // Pick whichever local copy has the newer updatedAt timestamp; only fall back to sample map if neither exists
+      var initialGraph = null;
+      if (cachedRemote && savedGraph) {
+        initialGraph = (cachedRemote.updatedAt >= savedGraph.updatedAt) ? cachedRemote : savedGraph;
+      } else {
+        initialGraph = cachedRemote || savedGraph || cloneObj(DEFAULT_CAMPUS_GRAPH);
+      }
+
+      var state = {
+        graph: initialGraph,
+        currentNodeId: null,
+        destinationNodeId: null,
+        activeFloor: 0,
+        route: null,
+        scannerMode: "start",
+        cameraStream: null,
+        scanTimer: null,
+        devUnlocked: false,
+        syncInFlight: false,
+        hasSyncedFromServer: false,
+        history: safeReadStorage(STORAGE_HISTORY_KEY, [])
+      };
+
+      // =========================================================
+      // 4. DOM REFERENCES
+      // =========================================================
+      var el = {
+        currentLocName: document.getElementById("currentLocName"),
+        currentLocMeta: document.getElementById("currentLocMeta"),
+        currentLocFloor: document.getElementById("currentLocFloor"),
+        quickQrChips: document.getElementById("quickQrChips"),
+        destSearch: document.getElementById("destSearch"),
+        destSelect: document.getElementById("destSelect"),
+        calcRouteBtn: document.getElementById("calcRouteBtn"),
+        clearRouteBtn: document.getElementById("clearRouteBtn"),
+        routeCard: document.getElementById("routeCard"),
+        routeStatusBadge: document.getElementById("routeStatusBadge"),
+        routeDistance: document.getElementById("routeDistance"),
+        routeTime: document.getElementById("routeTime"),
+        routeSummaryText: document.getElementById("routeSummaryText"),
+        stepsList: document.getElementById("stepsList"),
+        verifyArrivalBtn: document.getElementById("verifyArrivalBtn"),
+        historyList: document.getElementById("historyList"),
+        clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+        campusSvg: document.getElementById("campusSvg"),
+        floorTabs: document.querySelectorAll(".floor-tab"),
+        scannerModal: document.getElementById("scannerModal"),
+        scannerTitle: document.getElementById("scannerTitle"),
+        openScannerBtn: document.getElementById("openScannerBtn"),
+        closeScannerBtn: document.getElementById("closeScannerBtn"),
+        cameraBox: document.getElementById("cameraBox"),
+        cameraVideo: document.getElementById("cameraVideo"),
+        cameraStatusText: document.getElementById("cameraStatusText"),
+        startCameraBtn: document.getElementById("startCameraBtn"),
+        manualQrInput: document.getElementById("manualQrInput"),
+        submitManualQrBtn: document.getElementById("submitManualQrBtn"),
+        modalQrList: document.getElementById("modalQrList"),
+        devModal: document.getElementById("devModal"),
+        openDevBtn: document.getElementById("openDevBtn"),
+        closeDevBtn: document.getElementById("closeDevBtn"),
+        devLockScreen: document.getElementById("devLockScreen"),
+        devEditorScreen: document.getElementById("devEditorScreen"),
+        devPinInput: document.getElementById("devPinInput"),
+        unlockDevBtn: document.getElementById("unlockDevBtn"),
+        devJsonArea: document.getElementById("devJsonArea"),
+        devTabQrBtn: document.getElementById("devTabQrBtn"),
+        devTabJsonBtn: document.getElementById("devTabJsonBtn"),
+        devPanelQr: document.getElementById("devPanelQr"),
+        devPanelJson: document.getElementById("devPanelJson"),
+        devRoomName: document.getElementById("devRoomName"),
+        devNodeId: document.getElementById("devNodeId"),
+        devQrCode: document.getElementById("devQrCode"),
+        devFloor: document.getElementById("devFloor"),
+        devConnectTo: document.getElementById("devConnectTo"),
+        devTurnDir: document.getElementById("devTurnDir"),
+        devEdgeDist: document.getElementById("devEdgeDist"),
+        addRoomQrBtn: document.getElementById("addRoomQrBtn"),
+        devExistingQrSelect: document.getElementById("devExistingQrSelect"),
+        genExistingQrBtn: document.getElementById("genExistingQrBtn"),
+        devDeleteInput: document.getElementById("devDeleteInput"),
+        deleteNodeBtn: document.getElementById("deleteNodeBtn"),
+        deleteAllNodesBtn: document.getElementById("deleteAllNodesBtn"),
+        qrPreviewCard: document.getElementById("qrPreviewCard"),
+        qrCanvas: document.getElementById("qrCanvas"),
+        qrPreviewTitle: document.getElementById("qrPreviewTitle"),
+        qrPreviewSub: document.getElementById("qrPreviewSub"),
+        downloadQrBtn: document.getElementById("downloadQrBtn"),
+        applyDevJsonBtn: document.getElementById("applyDevJsonBtn"),
+        downloadJsonBtn: document.getElementById("downloadJsonBtn"),
+        resetDevJsonBtn: document.getElementById("resetDevJsonBtn"),
+        installBanner: document.getElementById("installBanner"),
+        installAppBtn: document.getElementById("installAppBtn"),
+        dismissInstallBtn: document.getElementById("dismissInstallBtn"),
+        syncPill: document.getElementById("syncPill"),
+        syncNowBtn: document.getElementById("syncNowBtn"),
+        toast: document.getElementById("toast")
+      };
+
+      // =========================================================
+      // 5. GRAPH, TURN DIRECTION ENGINE & DIJKSTRA SHORTEST PATH
+      // =========================================================
+      function getNodeById(id) {
+        return state.graph.nodes.find(function (n) { return n.id === id; }) || null;
+      }
+
+      function getNodeByQr(qrCode) {
+        var clean = String(qrCode || "").trim().toUpperCase();
+        return state.graph.nodes.find(function (n) {
+          return String(n.qr || "").trim().toUpperCase() === clean;
+        }) || null;
+      }
+
+      function invertTurn(turn) {
+        if (turn === "left") return "right";
+        if (turn === "right") return "left";
+        return turn;
+      }
+
+      function computeGeometricTurn(prevNode, currNode, nextNode) {
+        if (!prevNode || !currNode || !nextNode) return null;
+        if (Number(prevNode.floor) !== Number(currNode.floor) || Number(currNode.floor) !== Number(nextNode.floor)) {
+          return null;
+        }
+        var v1x = Number(currNode.x) - Number(prevNode.x);
+        var v1y = Number(currNode.y) - Number(prevNode.y);
+        var v2x = Number(nextNode.x) - Number(currNode.x);
+        var v2y = Number(nextNode.y) - Number(currNode.y);
+
+        var len1 = Math.hypot(v1x, v1y);
+        var len2 = Math.hypot(v2x, v2y);
+        if (len1 < 1 || len2 < 1) return null;
+
+        var cross = (v1x * v2y - v1y * v2x) / (len1 * len2);
+        var dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+
+        if (dot < -0.85) return "u-turn";
+        if (cross > 0.35) return "right";
+        if (cross < -0.35) return "left";
+        return "straight";
+      }
+
+      function buildAdjacency() {
+        var adj = {};
+        state.graph.nodes.forEach(function (n) { adj[n.id] = []; });
+        state.graph.edges.forEach(function (e) {
+          var d = Number(e.distance) || 1;
+          var explicitTurn = e.turn ? String(e.turn).trim().toLowerCase() : null;
+          if (adj[e.from]) {
+            adj[e.from].push({
+              to: e.to,
+              distance: d,
+              instruction: e.instruction || "",
+              turn: explicitTurn,
+              turnsByFrom: e.turnsByFrom || null,
+              isReverse: false
+            });
+          }
+          if (adj[e.to]) {
+            adj[e.to].push({
+              to: e.from,
+              distance: d,
+              instruction: "",
+              turn: explicitTurn ? invertTurn(explicitTurn) : null,
+              turnsByFrom: null,
+              isReverse: true
+            });
+          }
+        });
+        return adj;
+      }
+
+      function resolveStepTurn(prevNode, currNode, nextNode, edgeObj) {
+        if (currNode && nextNode && Number(currNode.floor) !== Number(nextNode.floor)) {
+          return "stairs";
+        }
+        if (prevNode && edgeObj && edgeObj.turnsByFrom && edgeObj.turnsByFrom[prevNode.id]) {
+          return String(edgeObj.turnsByFrom[prevNode.id]).trim().toLowerCase();
+        }
+        if (edgeObj && edgeObj.turn) {
+          return String(edgeObj.turn).trim().toLowerCase();
+        }
+        var geoTurn = computeGeometricTurn(prevNode, currNode, nextNode);
+        if (geoTurn) return geoTurn;
+
+        if (!prevNode && currNode && nextNode) {
+          var dx = Number(nextNode.x) - Number(currNode.x);
+          var dy = Number(nextNode.y) - Number(currNode.y);
+          if (Math.abs(dx) > Math.abs(dy) * 1.4) {
+            return dx < 0 ? "left" : "right";
+          }
+        }
+        return "straight";
+      }
+
+      function findShortestPath(startId, endId) {
+        if (!startId || !endId) return null;
+        if (startId === endId) {
+          return {
+            pathIds: [startId],
+            totalDistance: 0,
+            steps: [{ turn: "straight", text: "You are already at your destination." }],
+            completed: false
+          };
+        }
+
+        var adj = buildAdjacency();
+        var dist = {};
+        var prev = {};
+        var unvisited = new Set();
+
+        state.graph.nodes.forEach(function (n) {
+          dist[n.id] = Infinity;
+          prev[n.id] = null;
+          unvisited.add(n.id);
+        });
+
+        dist[startId] = 0;
+
+        while (unvisited.size > 0) {
+          var current = null;
+          var bestDist = Infinity;
+          unvisited.forEach(function (id) {
+            if (dist[id] < bestDist) {
+              bestDist = dist[id];
+              current = id;
+            }
+          });
+
+          if (current === null || bestDist === Infinity || current === endId) {
+            break;
+          }
+
+          unvisited.delete(current);
+
+          (adj[current] || []).forEach(function (edge) {
+            if (!unvisited.has(edge.to)) return;
+            var alt = dist[current] + edge.distance;
+            if (alt < dist[edge.to]) {
+              dist[edge.to] = alt;
+              prev[edge.to] = current;
+            }
+          });
+        }
+
+        if (dist[endId] === Infinity) return null;
+
+        var pathIds = [];
+        var cursor = endId;
+        while (cursor) {
+          pathIds.unshift(cursor);
+          cursor = prev[cursor];
+        }
+
+        var steps = [];
+        for (var i = 0; i < pathIds.length - 1; i++) {
+          var prevNode = i > 0 ? getNodeById(pathIds[i - 1]) : null;
+          var u = getNodeById(pathIds[i]);
+          var v = getNodeById(pathIds[i + 1]);
+          var edgeObj = (adj[pathIds[i]] || []).find(function (item) { return item.to === pathIds[i + 1]; });
+          var stepDist = edgeObj ? edgeObj.distance : 0;
+          var turn = resolveStepTurn(prevNode, u, v, edgeObj);
+
+          var destName = v ? v.name : "next point";
+          var mainRoomName = u ? u.name : "current point";
+          var actionText = "";
+
+          if (turn === "stairs") {
+            actionText = "Take " + destName + " to " + formatFloor(v.floor);
+          } else if (turn === "left") {
+            actionText = "At " + mainRoomName + ", turn left toward " + destName;
+          } else if (turn === "right") {
+            actionText = "At " + mainRoomName + ", turn right toward " + destName;
+          } else if (turn === "u-turn") {
+            actionText = "Turn back from " + mainRoomName + " toward " + destName;
+          } else {
+            actionText = "Go straight from " + mainRoomName + " to " + destName;
+          }
+
+          steps.push({
+            turn: turn,
+            text: actionText + " (~" + stepDist + " m)"
+          });
+        }
+
+        return {
+          pathIds: pathIds,
+          totalDistance: Math.round(dist[endId]),
+          steps: steps,
+          completed: false
+        };
+      }
+
+      // =========================================================
+      // 6. UI HELPERS & TOAST
+      // =========================================================
+      var toastTimeout = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(function () {
+          el.toast.classList.remove("show");
+        }, 3000);
+      }
+
+      function formatFloor(floor) {
+        return Number(floor) === 0 ? "Ground Floor" : ("Floor " + floor);
+      }
+
+      function setSyncPill(mode, text) {
+        if (!el.syncPill) return;
+        el.syncPill.classList.remove("syncing", "offline", "error");
+        if (mode) el.syncPill.classList.add(mode);
+        el.syncPill.innerHTML = '<span class="pill-dot"></span>' + escapeHtml(text);
+      }
+
+      // =========================================================
+      // 7. RENDERING FUNCTIONS
+      // =========================================================
+      function renderQuickQrChips() {
+        var sampleNodes = state.graph.nodes.filter(function (n) {
+          return n.type === "entrance" || n.type === "room";
+        }).slice(0, 6);
+
+        el.quickQrChips.innerHTML = "";
+        if (!sampleNodes.length) {
+          var note = document.createElement("span");
+          note.className = "muted-note";
+          note.textContent = "No rooms in map yet. Use Developer Mode to add rooms.";
+          el.quickQrChips.appendChild(note);
+          return;
+        }
+        sampleNodes.forEach(function (node) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip";
+          btn.textContent = node.qr + " (" + node.name + ")";
+          btn.addEventListener("click", function () {
+            handleQrScanned(node.qr);
+          });
+          el.quickQrChips.appendChild(btn);
+        });
+      }
+
+      function renderDestinationSelect() {
+        var query = (el.destSearch.value || "").trim().toLowerCase();
+        var prevValue = el.destSelect.value || state.destinationNodeId || "";
+        el.destSelect.innerHTML = "";
+
+        var placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = state.graph.nodes.length ? "-- Select a destination --" : "-- No rooms available --";
+        el.destSelect.appendChild(placeholder);
+
+        var filtered = state.graph.nodes.filter(function (n) {
+          if (!query) return true;
+          return n.name.toLowerCase().indexOf(query) !== -1 || n.qr.toLowerCase().indexOf(query) !== -1;
+        });
+
+        filtered.forEach(function (node) {
+          var opt = document.createElement("option");
+          opt.value = node.id;
+          opt.textContent = node.name + " (" + formatFloor(node.floor) + ")";
+          el.destSelect.appendChild(opt);
+        });
+
+        if (prevValue && filtered.some(function (n) { return n.id === prevValue; })) {
+          el.destSelect.value = prevValue;
+        }
+      }
+
+      function renderCurrentLocation() {
+        var node = getNodeById(state.currentNodeId);
+        if (!node) {
+          el.currentLocName.textContent = "Not scanned yet";
+          el.currentLocMeta.textContent = "Scan a campus QR code to set your starting point";
+          el.currentLocFloor.classList.add("hidden");
+          return;
+        }
+        el.currentLocName.textContent = node.name;
+        el.currentLocMeta.textContent = "QR Verified: " + node.qr;
+        el.currentLocFloor.textContent = formatFloor(node.floor);
+        el.currentLocFloor.classList.remove("hidden");
+      }
+
+      function getTurnBadgeInfo(turn) {
+        if (turn === "left") return { label: "\u21B0 Left", cls: "turn-left" };
+        if (turn === "right") return { label: "\u21B1 Right", cls: "turn-right" };
+        if (turn === "stairs") return { label: "\u2195 Stairs", cls: "turn-stairs" };
+        if (turn === "u-turn") return { label: "\u21B6 Back", cls: "turn-left" };
+        return { label: "\u2191 Straight", cls: "turn-straight" };
+      }
+
+      function renderRouteCard() {
+        if (!state.route) {
+          el.routeCard.classList.add("hidden");
+          return;
+        }
+        el.routeCard.classList.remove("hidden");
+        var startNode = getNodeById(state.currentNodeId);
+        var endNode = getNodeById(state.destinationNodeId);
+
+        el.routeDistance.textContent = "~" + state.route.totalDistance + " m";
+        var mins = Math.max(1, Math.ceil(state.route.totalDistance / 70));
+        el.routeTime.textContent = "~" + mins + " min walk";
+        el.routeSummaryText.textContent = (startNode ? startNode.name : "Start") + " \u2192 " + (endNode ? endNode.name : "Destination");
+
+        if (state.route.completed) {
+          el.routeStatusBadge.textContent = "Completed";
+          el.routeStatusBadge.style.background = "var(--success-soft)";
+          el.routeStatusBadge.style.color = "var(--success)";
+          el.verifyArrivalBtn.disabled = true;
+          el.verifyArrivalBtn.textContent = "Route Completed \u2713";
+        } else {
+          el.routeStatusBadge.textContent = "Navigating";
+          el.routeStatusBadge.style.background = "var(--warning-soft)";
+          el.routeStatusBadge.style.color = "var(--warning)";
+          el.verifyArrivalBtn.disabled = false;
+          el.verifyArrivalBtn.textContent = "Scan Room QR to Complete Route";
+        }
+
+        el.stepsList.innerHTML = "";
+        state.route.steps.forEach(function (stepObj, idx) {
+          var stepData = (typeof stepObj === "string") ? { turn: "straight", text: stepObj } : stepObj;
+          var badgeInfo = getTurnBadgeInfo(stepData.turn);
+
+          var li = document.createElement("li");
+          li.className = "step-item";
+
+          var num = document.createElement("span");
+          num.className = "step-num";
+          num.textContent = String(idx + 1);
+
+          var badge = document.createElement("span");
+          badge.className = "turn-badge " + badgeInfo.cls;
+          badge.textContent = badgeInfo.label;
+
+          var txt = document.createElement("span");
+          txt.textContent = stepData.text;
+
+          li.appendChild(num);
+          li.appendChild(badge);
+          li.appendChild(txt);
+          el.stepsList.appendChild(li);
+        });
+      }
+
+      function renderHistory() {
+        el.historyList.innerHTML = "";
+        if (!state.history.length) {
+          var p = document.createElement("p");
+          p.className = "muted-note";
+          p.textContent = "No completed trips yet. Your navigation history stays stored locally on your phone.";
+          el.historyList.appendChild(p);
+          return;
+        }
+
+        state.history.slice(0, 6).forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "history-item";
+          var left = document.createElement("div");
+          left.innerHTML = "<strong>" + escapeHtml(item.from) + " \u2192 " + escapeHtml(item.to) + "</strong><br><span style='color:#64748b;'>" + escapeHtml(item.time) + "</span>";
+          var right = document.createElement("span");
+          right.className = "chip";
+          right.textContent = "~" + item.distance + " m";
+          row.appendChild(left);
+          row.appendChild(right);
+          el.historyList.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderSvgMap() {
+        var svg = el.campusSvg;
+        var ns = "http://www.w3.org/2000/svg";
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        var bgRect = document.createElementNS(ns, "rect");
+        bgRect.setAttribute("x", "0");
+        bgRect.setAttribute("y", "0");
+        bgRect.setAttribute("width", "720");
+        bgRect.setAttribute("height", "440");
+        bgRect.setAttribute("fill", "#f8fafc");
+        svg.appendChild(bgRect);
+
+        var outline = document.createElementNS(ns, "rect");
+        outline.setAttribute("x", "36");
+        outline.setAttribute("y", "44");
+        outline.setAttribute("width", "648");
+        outline.setAttribute("height", "356");
+        outline.setAttribute("rx", "18");
+        outline.setAttribute("fill", "#ffffff");
+        outline.setAttribute("stroke", "#cbd5e1");
+        outline.setAttribute("stroke-width", "2");
+        svg.appendChild(outline);
+
+        var floorTitle = document.createElementNS(ns, "text");
+        floorTitle.setAttribute("x", "56");
+        floorTitle.setAttribute("y", "74");
+        floorTitle.setAttribute("fill", "#64748b");
+        floorTitle.setAttribute("font-size", "13");
+        floorTitle.setAttribute("font-weight", "700");
+        floorTitle.textContent = (state.graph.campusName || "DBIT Campus") + " \u2022 " + formatFloor(state.activeFloor) + " (" + state.graph.nodes.length + " nodes)";
+        svg.appendChild(floorTitle);
+
+        var floorNodes = state.graph.nodes.filter(function (n) {
+          return Number(n.floor) === Number(state.activeFloor);
+        });
+
+        if (!floorNodes.length) {
+          var emptyMsg = document.createElementNS(ns, "text");
+          emptyMsg.setAttribute("x", "360");
+          emptyMsg.setAttribute("y", "225");
+          emptyMsg.setAttribute("text-anchor", "middle");
+          emptyMsg.setAttribute("fill", "#94a3b8");
+          emptyMsg.setAttribute("font-size", "14");
+          emptyMsg.setAttribute("font-weight", "600");
+          emptyMsg.textContent = "No rooms or nodes on " + formatFloor(state.activeFloor) + " yet.";
+          svg.appendChild(emptyMsg);
+          return;
+        }
+
+        var floorNodeMap = {};
+        floorNodes.forEach(function (n) { floorNodeMap[n.id] = n; });
+
+        var routePairs = new Set();
+        if (state.route && Array.isArray(state.route.pathIds)) {
+          for (var i = 0; i < state.route.pathIds.length - 1; i++) {
+            var a = state.route.pathIds[i];
+            var b = state.route.pathIds[i + 1];
+            routePairs.add(a + "|" + b);
+            routePairs.add(b + "|" + a);
+          }
+        }
+
+        state.graph.edges.forEach(function (edge) {
+          var n1 = floorNodeMap[edge.from];
+          var n2 = floorNodeMap[edge.to];
+          if (!n1 || !n2) return;
+
+          var isRoute = routePairs.has(edge.from + "|" + edge.to);
+          var line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", n1.x);
+          line.setAttribute("y1", n1.y);
+          line.setAttribute("x2", n2.x);
+          line.setAttribute("y2", n2.y);
+          line.setAttribute("stroke", isRoute ? "#1a73e8" : "#cbd5e1");
+          line.setAttribute("stroke-width", isRoute ? "6" : "4");
+          line.setAttribute("stroke-linecap", "round");
+          if (isRoute) line.setAttribute("class", "route-line");
+          svg.appendChild(line);
+
+          var mx = (n1.x + n2.x) / 2;
+          var my = (n1.y + n2.y) / 2 - 6;
+          var dText = document.createElementNS(ns, "text");
+          dText.setAttribute("x", mx);
+          dText.setAttribute("y", my);
+          dText.setAttribute("text-anchor", "middle");
+          dText.setAttribute("font-size", "11");
+          dText.setAttribute("font-weight", "600");
+          dText.setAttribute("fill", isRoute ? "#1557b0" : "#94a3b8");
+          dText.textContent = edge.distance + "m";
+          svg.appendChild(dText);
+        });
+
+        floorNodes.forEach(function (node) {
+          var isCurrent = node.id === state.currentNodeId;
+          var isDest = node.id === state.destinationNodeId;
+
+          var g = document.createElementNS(ns, "g");
+          g.style.cursor = "pointer";
+          g.addEventListener("click", function () {
+            state.destinationNodeId = node.id;
+            el.destSelect.value = node.id;
+            showToast("Selected destination: " + node.name + " (" + node.qr + ")");
+            if (state.currentNodeId) {
+              calculateAndShowRoute();
+            } else {
+              renderSvgMap();
+            }
+          });
+
+          if (isCurrent) {
+            var pulse = document.createElementNS(ns, "circle");
+            pulse.setAttribute("cx", node.x);
+            pulse.setAttribute("cy", node.y);
+            pulse.setAttribute("r", "12");
+            pulse.setAttribute("fill", "#1a73e8");
+            pulse.setAttribute("class", "pulse-ring");
+            g.appendChild(pulse);
+          }
+
+          var fill = "#64748b";
+          if (node.type === "stairs") fill = "#f59e0b";
+          if (isDest) fill = "#16a34a";
+          if (isCurrent) fill = "#1a73e8";
+
+          var circle = document.createElementNS(ns, "circle");
+          circle.setAttribute("cx", node.x);
+          circle.setAttribute("cy", node.y);
+          circle.setAttribute("r", (isCurrent || isDest) ? "11" : "8");
+          circle.setAttribute("fill", fill);
+          circle.setAttribute("stroke", "#ffffff");
+          circle.setAttribute("stroke-width", "3");
+          g.appendChild(circle);
+
+          var label = document.createElementNS(ns, "text");
+          label.setAttribute("x", node.x);
+          label.setAttribute("y", node.y + 24);
+          label.setAttribute("text-anchor", "middle");
+          label.setAttribute("font-size", "12");
+          label.setAttribute("font-weight", (isCurrent || isDest) ? "700" : "600");
+          label.setAttribute("fill", "#0f172a");
+          label.textContent = node.name;
+          g.appendChild(label);
+
+          svg.appendChild(g);
+        });
+      }
+
+      function renderFloorTabs() {
+        el.floorTabs.forEach(function (tab) {
+          var f = Number(tab.getAttribute("data-floor"));
+          tab.classList.toggle("active", f === Number(state.activeFloor));
+        });
+      }
+
+      // =========================================================
+      // 8. CORE ACTIONS (QR SCAN, ROUTING, ARRIVAL)
+      // =========================================================
+      function handleQrScanned(qrCode) {
+        var matched = getNodeByQr(qrCode);
+        if (!matched) {
+          showToast("Unknown QR code: " + qrCode + ". Not in campus database.");
+          return;
+        }
+
+        if (state.scannerMode === "arrival" && state.route && !state.route.completed) {
+          if (matched.id === state.destinationNodeId) {
+            state.currentNodeId = matched.id;
+            state.activeFloor = Number(matched.floor);
+            state.route.completed = true;
+
+            var startNode = getNodeById(state.route.pathIds[0]);
+            state.history.unshift({
+              from: startNode ? startNode.name : "Start",
+              to: matched.name,
+              distance: state.route.totalDistance,
+              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            });
+            state.history = state.history.slice(0, 15);
+            safeWriteStorage(STORAGE_HISTORY_KEY, state.history);
+
+            closeScannerModal();
+            renderAll();
+            showToast("Arrived at " + matched.name + "! Route marked complete.");
+            return;
+          } else {
+            state.currentNodeId = matched.id;
+            state.activeFloor = Number(matched.floor);
+            closeScannerModal();
+            calculateAndShowRoute();
+            showToast("Scanned " + matched.name + " \u2014 route updated from here.");
+            return;
+          }
+        }
+
+        state.currentNodeId = matched.id;
+        state.activeFloor = Number(matched.floor);
+        closeScannerModal();
+        if (state.destinationNodeId) {
+          calculateAndShowRoute();
+        } else {
+          renderAll();
+        }
+        showToast("Current location set: " + matched.name);
+      }
+
+      function calculateAndShowRoute() {
+        var destId = el.destSelect.value || state.destinationNodeId;
+        if (!state.currentNodeId) {
+          showToast("Please scan a nearby QR code first.");
+          return;
+        }
+        if (!destId) {
+          showToast("Please choose a destination room.");
+          return;
+        }
+        state.destinationNodeId = destId;
+        var res = findShortestPath(state.currentNodeId, destId);
+        if (!res) {
+          showToast("No connected path found between these nodes.");
+          return;
+        }
+        state.route = res;
+        renderAll();
+      }
+
+      // =========================================================
+      // 9. CAMERA QR SCANNER (With Graceful Offline Fallback)
+      // =========================================================
+      function openScannerModal(mode) {
+        state.scannerMode = mode || "start";
+        el.scannerTitle.textContent = (state.scannerMode === "arrival")
+          ? "Scan Destination Room QR"
+          : "Scan Nearby Campus QR";
+        el.manualQrInput.value = "";
+        renderModalQrList();
+        el.scannerModal.classList.add("open");
+      }
+
+      function closeScannerModal() {
+        stopCamera();
+        el.scannerModal.classList.remove("open");
+      }
+
+      function renderModalQrList() {
+        el.modalQrList.innerHTML = "";
+        state.graph.nodes.forEach(function (node) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip";
+          btn.textContent = node.qr + " \u2022 " + node.name;
+          btn.addEventListener("click", function () {
+            handleQrScanned(node.qr);
+          });
+          el.modalQrList.appendChild(btn);
+        });
+      }
+
+      function stopCamera() {
+        if (state.scanTimer) {
+          clearInterval(state.scanTimer);
+          state.scanTimer = null;
+        }
+        if (state.cameraStream) {
+          state.cameraStream.getTracks().forEach(function (t) { t.stop(); });
+          state.cameraStream = null;
+        }
+        el.cameraVideo.srcObject = null;
+        el.cameraBox.classList.remove("active");
+      }
+
+      function startCameraScanner() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          el.cameraStatusText.textContent = "Camera unavailable in this browser. Use manual input or tap a QR below.";
+          return;
+        }
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+          .then(function (stream) {
+            state.cameraStream = stream;
+            el.cameraVideo.srcObject = stream;
+            el.cameraVideo.play();
+            el.cameraBox.classList.add("active");
+
+            if ("BarcodeDetector" in window) {
+              var detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+              state.scanTimer = setInterval(function () {
+                if (!el.cameraVideo || el.cameraVideo.readyState < 2) return;
+                detector.detect(el.cameraVideo).then(function (codes) {
+                  if (codes && codes.length > 0 && codes[0].rawValue) {
+                    handleQrScanned(codes[0].rawValue);
+                  }
+                }).catch(function () {});
+              }, 450);
+            } else {
+              showToast("Camera active. Use quick QR list below if auto-decode is unsupported.");
+            }
+          })
+          .catch(function () {
+            el.cameraStatusText.textContent = "Camera permission denied or unavailable. Select a QR code below.";
+          });
+      }
+
+      // =========================================================
+      // 9B. OFFLINE PURE-JS QR CODE GENERATOR (Byte Mode, ECC-L)
+      // =========================================================
+      var QRGen = (function () {
+        var EXP = new Array(256);
+        var LOG = new Array(256);
+        var x = 1;
+        for (var i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        EXP[255] = EXP[0];
+
+        function gfMul(a, b) {
+          if (a === 0 || b === 0) return 0;
+          return EXP[(LOG[a] + LOG[b]) % 255];
+        }
+
+        function rsGenPoly(ecLen) {
+          var poly = [1];
+          for (var i = 0; i < ecLen; i++) {
+            var next = new Array(poly.length + 1).fill(0);
+            for (var j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], EXP[i]);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsEncode(data, ecLen) {
+          var gen = rsGenPoly(ecLen);
+          var res = data.slice().concat(new Array(ecLen).fill(0));
+          for (var i = 0; i < data.length; i++) {
+            var coef = res[i];
+            if (coef !== 0) {
+              for (var j = 0; j < gen.length; j++) {
+                res[i + j] ^= gfMul(gen[j], coef);
+              }
+            }
+          }
+          return res.slice(data.length);
+        }
+
+        var SPECS = [
+          null,
+          [21, 19, 7, []],
+          [25, 34, 10, [6, 18]],
+          [29, 55, 15, [6, 22]],
+          [33, 80, 20, [6, 26]]
+        ];
+
+        function makeMatrix(text) {
+          var bytes = [];
+          for (var i = 0; i < text.length; i++) {
+            var c = text.charCodeAt(i);
+            bytes.push(c & 0xff);
+          }
+
+          var ver = 1;
+          while (ver <= 4 && bytes.length + 2 > SPECS[ver][1]) ver++;
+          if (ver > 4) ver = 4;
+
+          var spec = SPECS[ver];
+          var size = spec[0], dataCap = spec[1], ecCap = spec[2], aligns = spec[3];
+
+          var bits = [];
+          function pushBits(val, len) {
+            for (var b = len - 1; b >= 0; b--) bits.push((val >> b) & 1);
+          }
+
+          pushBits(4, 4);
+          pushBits(Math.min(bytes.length, dataCap - 2), 8);
+          for (var k = 0; k < Math.min(bytes.length, dataCap - 2); k++) {
+            pushBits(bytes[k], 8);
+          }
+          if (bits.length + 4 <= dataCap * 8) pushBits(0, 4);
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          var codewords = [];
+          for (var p = 0; p < bits.length; p += 8) {
+            var val = 0;
+            for (var q = 0; q < 8; q++) val = (val << 1) | bits[p + q];
+            codewords.push(val);
+          }
+          var padToggle = 0;
+          while (codewords.length < dataCap) {
+            codewords.push(padToggle ? 0x11 : 0xec);
+            padToggle ^= 1;
+          }
+
+          var ec = rsEncode(codewords, ecCap);
+          var allBytes = codewords.concat(ec);
+
+          var mat = Array.from({ length: size }, function () { return new Array(size).fill(null); });
+          var fixed = Array.from({ length: size }, function () { return new Array(size).fill(false); });
+
+          function setMod(r, c, v, isFixed) {
+            if (r < 0 || r >= size || c < 0 || c >= size) return;
+            mat[r][c] = v ? 1 : 0;
+            if (isFixed) fixed[r][c] = true;
+          }
+
+          function drawFinder(r0, c0) {
+            for (var dr = -1; dr <= 7; dr++) {
+              for (var dc = -1; dc <= 7; dc++) {
+                var r = r0 + dr, c = c0 + dc;
+                if (r < 0 || r >= size || c < 0 || c >= size) continue;
+                var on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+                  (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+                setMod(r, c, on, true);
+              }
+            }
+          }
+
+          drawFinder(0, 0);
+          drawFinder(0, size - 7);
+          drawFinder(size - 7, 0);
+
+          for (var t = 8; t < size - 8; t++) {
+            setMod(6, t, t % 2 === 0, true);
+            setMod(t, 6, t % 2 === 0, true);
+          }
+
+          if (aligns.length === 2) {
+            var ar = aligns[1], ac = aligns[1];
+            for (var dr = -2; dr <= 2; dr++) {
+              for (var dc = -2; dc <= 2; dc++) {
+                var onA = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setMod(ar + dr, ac + dc, onA, true);
+              }
+            }
+          }
+
+          for (var f = 0; f < 9; f++) {
+            if (f !== 6) {
+              fixed[8][f] = true;
+              fixed[f][8] = true;
+            }
+          }
+          for (var f2 = size - 8; f2 < size; f2++) {
+            fixed[8][f2] = true;
+            fixed[f2][8] = true;
+          }
+          setMod(size - 8, 8, 1, true);
+
+          var bitIdx = 0;
+          var totalBits = allBytes.length * 8;
+          var up = true;
+          for (var col = size - 1; col >= 1; col -= 2) {
+            if (col === 6) col--;
+            for (var step = 0; step < size; step++) {
+              var row = up ? (size - 1 - step) : step;
+              for (var d = 0; d < 2; d++) {
+                var cc = col - d;
+                if (!fixed[row][cc]) {
+                  var bit = 0;
+                  if (bitIdx < totalBits) {
+                    bit = (allBytes[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+                    bitIdx++;
+                  }
+                  if ((row + cc) % 2 === 0) bit ^= 1;
+                  mat[row][cc] = bit;
+                }
+              }
+            }
+            up = !up;
+          }
+
+          var fmtBits = [1,1,1,0,1,1,1,1,1,0,0,0,1,0,0];
+          var fmtCoords1 = [
+            [8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],
+            [7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]
+          ];
+          var fmtCoords2 = [
+            [size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],
+            [8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]
+          ];
+          for (var fi = 0; fi < 15; fi++) {
+            mat[fmtCoords1[fi][0]][fmtCoords1[fi][1]] = fmtBits[fi];
+            mat[fmtCoords2[fi][0]][fmtCoords2[fi][1]] = fmtBits[fi];
+          }
+          return mat;
+        }
+
+        function drawToCanvas(canvas, text) {
+          var mat = makeMatrix(text);
+          var n = mat.length;
+          var quiet = 3;
+          var scale = Math.floor(canvas.width / (n + quiet * 2));
+          var totalPx = (n + quiet * 2) * scale;
+          var offset = Math.floor((canvas.width - totalPx) / 2);
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#0f172a";
+          for (var r = 0; r < n; r++) {
+            for (var c = 0; c < n; c++) {
+              if (mat[r][c]) {
+                ctx.fillRect(offset + (c + quiet) * scale, offset + (r + quiet) * scale, scale, scale);
+              }
+            }
+          }
+        }
+
+        return { drawToCanvas: drawToCanvas };
+      })();
+
+      // =========================================================
+      // 10. DEVELOPER MODE (PIN-Protected Nodes, Edges & QR Gen)
+      // =========================================================
+      function switchDevTab(tab) {
+        var isQr = tab === "qr";
+        el.devTabQrBtn.classList.toggle("active", isQr);
+        el.devTabJsonBtn.classList.toggle("active", !isQr);
+        el.devPanelQr.classList.toggle("hidden", !isQr);
+        el.devPanelJson.classList.toggle("hidden", isQr);
+      }
+
+      function populateDevNodeSelects() {
+        [el.devConnectTo, el.devExistingQrSelect].forEach(function (sel, idx) {
+          sel.innerHTML = "";
+          var first = document.createElement("option");
+          first.value = "";
+          first.textContent = idx === 0 ? "-- None (standalone) --" : "-- Pick existing node --";
+          sel.appendChild(first);
+          state.graph.nodes.forEach(function (n) {
+            var opt = document.createElement("option");
+            opt.value = n.id;
+            opt.textContent = n.name + " (" + n.id + " / " + n.qr + ")";
+            sel.appendChild(opt);
+          });
+        });
+      }
+
+      function showQrPreview(title, qrText) {
+        QRGen.drawToCanvas(el.qrCanvas, qrText);
+        el.qrPreviewTitle.textContent = title;
+        el.qrPreviewSub.textContent = "QR Payload: " + qrText;
+        el.qrPreviewCard.classList.remove("hidden");
+      }
+
+      function persistGraphLocally() {
+        state.graph.updatedAt = Math.max(Date.now(), Number(state.graph.updatedAt || 0) + 1);
+        state.graph.isEmpty = (state.graph.nodes.length === 0);
+        safeWriteStorage(STORAGE_GRAPH_KEY, state.graph);
+        safeWriteStorage(STORAGE_REMOTE_MAP_KEY, state.graph);
+      }
+
+      function pushMapToFirebase(actionLabel) {
+        persistGraphLocally();
+        if (!FIREBASE_DB_URL || typeof fetch !== "function" || !window.location || window.location.protocol.indexOf("http") !== 0) {
+          return;
+        }
+        setSyncPill("syncing", "Saving to Cloud...");
+        var payloadToSend = {
+          campusName: state.graph.campusName || "DBIT Campus",
+          updatedAt: state.graph.updatedAt,
+          isEmpty: state.graph.nodes.length === 0,
+          nodes: state.graph.nodes,
+          edges: state.graph.edges
+        };
+        fetch(FIREBASE_DB_URL + "/map.json", {
+          method: "PUT",
+          cache: "no-store",
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-cache"
+          },
+          body: JSON.stringify(payloadToSend)
+        })
+          .then(function (res) {
+            if (!res.ok) {
+              throw new Error("HTTP " + res.status + " (check Firebase Realtime DB Rules)");
+            }
+            return res.json();
+          })
+          .then(function () {
+            state.hasSyncedFromServer = true;
+            setSyncPill("", "Live Synced (" + state.graph.nodes.length + ")");
+            showToast((actionLabel || "Map saved") + " & synced to Firebase!");
+          })
+          .catch(function (err) {
+            setSyncPill("error", "Cloud Write Failed");
+            showToast("Firebase save failed: " + (err && err.message ? err.message : "check DB rules"));
+          });
+      }
+
+      function addRoomAndGenerateQr() {
+        var name = (el.devRoomName.value || "").trim();
+        var nodeId = (el.devNodeId.value || "").trim().toUpperCase().replace(/\s+/g, "_");
+        var qr = (el.devQrCode.value || "").trim().toUpperCase();
+        var floor = Number(el.devFloor.value || 0);
+        var connectTo = el.devConnectTo.value;
+        var turnDir = el.devTurnDir ? el.devTurnDir.value : "auto";
+        var dist = Math.max(1, Number(el.devEdgeDist.value || 15));
+
+        if (!name || !nodeId) {
+          showToast("Please enter both Room Name and Node ID.");
+          return;
+        }
+        if (!qr) {
+          qr = "QR-" + nodeId.replace(/^N_/, "");
+          el.devQrCode.value = qr;
+        }
+        if (getNodeById(nodeId)) {
+          showToast("Node ID already exists: " + nodeId);
+          return;
+        }
+
+        var sameFloorCount = state.graph.nodes.filter(function (n) { return Number(n.floor) === floor; }).length;
+        var x = 110 + ((sameFloorCount * 115) % 520);
+        var y = 140 + ((Math.floor((sameFloorCount * 115) / 520) * 110) % 210);
+        if (connectTo) {
+          var parent = getNodeById(connectTo);
+          if (parent && Number(parent.floor) === floor) {
+            if (turnDir === "left") {
+              x = Math.max(80, parent.x - 120);
+              y = Math.min(360, Math.max(110, parent.y - 70));
+            } else if (turnDir === "right") {
+              x = Math.min(640, parent.x + 120);
+              y = Math.min(360, Math.max(110, parent.y - 70));
+            } else {
+              x = Math.min(640, Math.max(80, parent.x + (sameFloorCount % 2 === 0 ? 110 : -110)));
+              y = Math.min(360, Math.max(110, parent.y - 90));
+            }
+          }
+        }
+
+        state.graph.nodes.push({ id: nodeId, qr: qr, name: name, floor: floor, type: "room", x: x, y: y });
+        if (connectTo) {
+          var newEdge = { from: connectTo, to: nodeId, distance: dist, instruction: "Go to " + name };
+          if (turnDir && turnDir !== "auto") {
+            newEdge.turn = turnDir;
+          }
+          state.graph.edges.push(newEdge);
+        }
+
+        persistGraphLocally();
+        el.devJsonArea.value = JSON.stringify(state.graph, null, 2);
+        populateDevNodeSelects();
+        renderAll();
+        showQrPreview(name + " (" + nodeId + ")", qr);
+        pushMapToFirebase("Added " + name);
+      }
+
+      function deleteNodeByNameOrId() {
+        var query = (el.devDeleteInput.value || "").trim().toLowerCase();
+        if (!query && el.devExistingQrSelect.value) {
+          query = el.devExistingQrSelect.value.toLowerCase();
+        }
+        if (!query) {
+          showToast("Type a Room Name or Node ID to delete.");
+          return;
+        }
+
+        var target = state.graph.nodes.find(function (n) {
+          return String(n.id || "").toLowerCase() === query ||
+                 String(n.name || "").toLowerCase() === query;
+        });
+
+        if (!target) {
+          showToast("No room or node found matching: " + query);
+          return;
+        }
+
+        var delId = target.id;
+        state.graph.nodes = state.graph.nodes.filter(function (n) { return n.id !== delId; });
+        state.graph.edges = state.graph.edges.filter(function (e) { return e.from !== delId && e.to !== delId; });
+
+        if (state.currentNodeId === delId) state.currentNodeId = null;
+        if (state.destinationNodeId === delId) state.destinationNodeId = null;
+        if (state.route && Array.isArray(state.route.pathIds) && state.route.pathIds.indexOf(delId) !== -1) {
+          state.route = null;
+        }
+
+        el.devDeleteInput.value = "";
+        el.qrPreviewCard.classList.add("hidden");
+        persistGraphLocally();
+        el.devJsonArea.value = JSON.stringify(state.graph, null, 2);
+        populateDevNodeSelects();
+        renderAll();
+        pushMapToFirebase("Deleted " + target.name);
+      }
+
+      function deleteAllNodes() {
+        state.graph = {
+          campusName: state.graph.campusName || "DBIT Campus",
+          updatedAt: Date.now(),
+          isEmpty: true,
+          nodes: [],
+          edges: []
+        };
+        state.currentNodeId = null;
+        state.destinationNodeId = null;
+        state.route = null;
+        el.devDeleteInput.value = "";
+        el.qrPreviewCard.classList.add("hidden");
+        persistGraphLocally();
+        el.devJsonArea.value = JSON.stringify(state.graph, null, 2);
+        populateDevNodeSelects();
+        renderAll();
+        pushMapToFirebase("Cleared all nodes");
+      }
+
+      function openDevModal() {
+        el.devPinInput.value = "";
+        el.devLockScreen.classList.toggle("hidden", state.devUnlocked);
+        el.devEditorScreen.classList.toggle("hidden", !state.devUnlocked);
+        if (state.devUnlocked) {
+          populateDevNodeSelects();
+          el.devJsonArea.value = JSON.stringify(state.graph, null, 2);
+        }
+        el.devModal.classList.add("open");
+      }
+
+      function closeDevModal() {
+        el.devModal.classList.remove("open");
+      }
+
+      function sha256Hex(str) {
+        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+          var data = new TextEncoder().encode(str);
+          return window.crypto.subtle.digest("SHA-256", data).then(function (buf) {
+            return Array.from(new Uint8Array(buf)).map(function (b) {
+              return b.toString(16).padStart(2, "0");
+            }).join("");
+          });
+        }
+        return Promise.resolve("");
+      }
+
+      function unlockDevMode() {
+        var entered = (el.devPinInput.value || "").trim();
+        if (!entered) {
+          showToast("Enter Developer PIN.");
+          return;
+        }
+        sha256Hex(entered).then(function (hex) {
+          if (hex === DEV_PIN_HASH) {
+            state.devUnlocked = true;
+            el.devLockScreen.classList.add("hidden");
+            el.devEditorScreen.classList.remove("hidden");
+            populateDevNodeSelects();
+            el.devJsonArea.value = JSON.stringify(state.graph, null, 2);
+            showToast("Developer Mode unlocked");
+          } else {
+            showToast("Incorrect Developer PIN");
+          }
+        }).catch(function () {
+          showToast("Unable to verify PIN in this browser.");
+        });
+      }
+
+      function applyDevJson() {
+        try {
+          var parsed = normalizeGraph(JSON.parse(el.devJsonArea.value));
+          if (!parsed) {
+            showToast("Invalid format: JSON must include 'nodes' and 'edges' arrays.");
+            return;
+          }
+          state.graph = parsed;
+          state.currentNodeId = null;
+          state.destinationNodeId = null;
+          state.route = null;
+          persistGraphLocally();
+          closeDevModal();
+          renderAll();
+          pushMapToFirebase("Map updated (" + parsed.nodes.length + " nodes)");
+        } catch (err) {
+          showToast("JSON syntax error: " + err.message);
+        }
+      }
+
+      function resetDevJson() {
+        state.graph = cloneObj(DEFAULT_CAMPUS_GRAPH);
+        state.currentNodeId = null;
+        state.destinationNodeId = null;
+        state.route = null;
+        persistGraphLocally();
+        el.devJsonArea.value = JSON.stringify(state.graph, null, 2);
+        populateDevNodeSelects();
+        renderAll();
+        pushMapToFirebase("Sample map loaded");
+      }
+
+      // =========================================================
+      // 11. EVENT LISTENERS & INIT
+      // =========================================================
+      function renderAll() {
+        renderQuickQrChips();
+        renderDestinationSelect();
+        renderCurrentLocation();
+        renderRouteCard();
+        renderFloorTabs();
+        renderSvgMap();
+        renderHistory();
+      }
+
+      el.openScannerBtn.addEventListener("click", function () { openScannerModal("start"); });
+      el.verifyArrivalBtn.addEventListener("click", function () { openScannerModal("arrival"); });
+      el.closeScannerBtn.addEventListener("click", closeScannerModal);
+      el.startCameraBtn.addEventListener("click", startCameraScanner);
+
+      el.submitManualQrBtn.addEventListener("click", function () {
+        var val = (el.manualQrInput.value || "").trim();
+        if (!val) {
+          showToast("Enter a QR code ID first.");
+          return;
+        }
+        handleQrScanned(val);
+      });
+
+      el.destSearch.addEventListener("input", renderDestinationSelect);
+      el.calcRouteBtn.addEventListener("click", calculateAndShowRoute);
+      el.clearRouteBtn.addEventListener("click", function () {
+        state.route = null;
+        state.destinationNodeId = null;
+        el.destSelect.value = "";
+        renderAll();
+        showToast("Route cleared.");
+      });
+
+      el.clearHistoryBtn.addEventListener("click", function () {
+        state.history = [];
+        safeWriteStorage(STORAGE_HISTORY_KEY, []);
+        renderHistory();
+        showToast("On-device trip history cleared.");
+      });
+
+      el.floorTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          state.activeFloor = Number(tab.getAttribute("data-floor"));
+          renderFloorTabs();
+          renderSvgMap();
+        });
+      });
+
+      el.openDevBtn.addEventListener("click", openDevModal);
+      el.closeDevBtn.addEventListener("click", closeDevModal);
+      el.unlockDevBtn.addEventListener("click", unlockDevMode);
+      el.devTabQrBtn.addEventListener("click", function () { switchDevTab("qr"); });
+      el.devTabJsonBtn.addEventListener("click", function () { switchDevTab("json"); });
+      el.addRoomQrBtn.addEventListener("click", addRoomAndGenerateQr);
+      el.deleteNodeBtn.addEventListener("click", deleteNodeByNameOrId);
+      if (el.deleteAllNodesBtn) {
+        el.deleteAllNodesBtn.addEventListener("click", deleteAllNodes);
+      }
+      el.genExistingQrBtn.addEventListener("click", function () {
+        var node = getNodeById(el.devExistingQrSelect.value);
+        if (!node) {
+          showToast("Select an existing node first.");
+          return;
+        }
+        showQrPreview(node.name + " (" + node.id + ")", node.qr);
+      });
+      el.downloadQrBtn.addEventListener("click", function () {
+        var link = document.createElement("a");
+        link.download = (el.qrPreviewSub.textContent || "dbit-qr").replace(/[^a-zA-Z0-9_-]/g, "_") + ".png";
+        link.href = el.qrCanvas.toDataURL("image/png");
+        link.click();
+      });
+      el.downloadJsonBtn.addEventListener("click", function () {
+        var blob = new Blob([JSON.stringify(state.graph, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.download = "map.json";
+        link.href = url;
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
+      el.applyDevJsonBtn.addEventListener("click", applyDevJson);
+      el.resetDevJsonBtn.addEventListener("click", resetDevJson);
+
+      if (el.syncNowBtn) {
+        el.syncNowBtn.addEventListener("click", function () {
+          syncMapFromServer(true);
+        });
+      }
+
+      // =========================================================
+      // 12. PWA INSTALL PROMPT, LIVE SYNC & SERVICE WORKER
+      // =========================================================
+      var deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (el.installBanner) el.installBanner.classList.remove("hidden");
+      });
+
+      if (el.installAppBtn) {
+        el.installAppBtn.addEventListener("click", function () {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function () {
+            deferredPrompt = null;
+            el.installBanner.classList.add("hidden");
+          }).catch(function () {});
+        });
+      }
+
+      if (el.dismissInstallBtn) {
+        el.dismissInstallBtn.addEventListener("click", function () {
+          el.installBanner.classList.add("hidden");
+        });
+      }
+
+      function applySyncedGraph(remoteGraph, notifyUser) {
+        if (!remoteGraph) return false;
+        var currentTs = Number(state.graph.updatedAt || 0);
+        var remoteTs = Number(remoteGraph.updatedAt || 0);
+
+        // If we already have a newer local timestamp, reject older server data
+        if (currentTs > 0 && remoteTs > 0 && remoteTs < currentTs) {
+          return false;
+        }
+
+        var liveSig = canonicalGraphString(state.graph);
+        var remoteSig = canonicalGraphString(remoteGraph);
+        var changed = (liveSig !== remoteSig);
+
+        state.graph = remoteGraph;
+        safeWriteStorage(STORAGE_GRAPH_KEY, state.graph);
+        safeWriteStorage(STORAGE_REMOTE_MAP_KEY, state.graph);
+
+        if (changed) {
+          if (state.currentNodeId && !getNodeById(state.currentNodeId)) state.currentNodeId = null;
+          if (state.destinationNodeId && !getNodeById(state.destinationNodeId)) state.destinationNodeId = null;
+          if (state.route) {
+            var validPath = state.route.pathIds.every(function (id) { return !!getNodeById(id); });
+            if (!validPath) {
+              state.route = null;
+            } else if (state.currentNodeId && state.destinationNodeId && !state.route.completed) {
+              var recomputed = findShortestPath(state.currentNodeId, state.destinationNodeId);
+              if (recomputed) state.route = recomputed;
+            }
+          }
+          renderAll();
+          if (notifyUser) showToast("Campus map synced (" + state.graph.nodes.length + " nodes).");
+        }
+
+        if (el.devUnlocked && el.devJsonArea && !el.devJsonArea.matches(":focus")) {
+          el.devJsonArea.value = JSON.stringify(state.graph, null, 2);
+        }
+        return changed;
+      }
+
+      function syncMapFromServer(manualTrigger) {
+        if (!window.location || window.location.protocol.indexOf("http") !== 0 || typeof fetch !== "function") {
+          return;
+        }
+        if (state.syncInFlight) return;
+        state.syncInFlight = true;
+
+        var targetUrl = FIREBASE_DB_URL
+          ? (FIREBASE_DB_URL + "/map.json?_cb=" + Date.now() + "_" + Math.random().toString(36).slice(2, 7))
+          : ("./map.json?_cb=" + Date.now());
+
+        fetch(targetUrl, {
+          cache: "no-store",
+          headers: {
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache"
+          }
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (rawPayload) {
+            // If Firebase `/map.json` is null (never initialized yet), seed it once with current graph
+            if (rawPayload === null) {
+              state.hasSyncedFromServer = true;
+              setSyncPill("", "Live Synced (" + state.graph.nodes.length + ")");
+              return;
+            }
+            var normalized = normalizeGraph(rawPayload);
+            if (!normalized) {
+              if (manualTrigger) showToast("Server returned unrecognized map format.");
+              setSyncPill("offline", "Sync Format Error");
+              return;
+            }
+            state.hasSyncedFromServer = true;
+            var didChange = applySyncedGraph(normalized, true);
+            setSyncPill("", "Live Synced (" + state.graph.nodes.length + ")");
+            if (manualTrigger && !didChange) {
+              showToast("Synced — showing latest map (" + state.graph.nodes.length + " nodes).");
+            }
+          })
+          .catch(function () {
+            setSyncPill("offline", "Offline / Cached (" + state.graph.nodes.length + ")");
+            if (manualTrigger) {
+              showToast("Offline — showing saved map (" + state.graph.nodes.length + " nodes).");
+            }
+          })
+          .finally(function () {
+            state.syncInFlight = false;
+          });
+      }
+
+      if ("serviceWorker" in navigator && window.location && window.location.protocol.indexOf("http") === 0) {
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function () {});
+      }
+
+      var liveSyncInterval = null;
+      function startLiveSync() {
+        if (liveSyncInterval) clearInterval(liveSyncInterval);
+        if (!window.location || window.location.protocol.indexOf("http") !== 0) return;
+        syncMapFromServer(false);
+        liveSyncInterval = setInterval(function () {
+          if (navigator.onLine !== false && !document.hidden) {
+            syncMapFromServer(false);
+          }
+        }, 4000);
+      }
+
+      window.addEventListener("online", function () { syncMapFromServer(false); });
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) syncMapFromServer(false);
+      });
+
+      renderAll();
+      startLiveSync();
+    })();
+  </script>
+</body>
+</html>
